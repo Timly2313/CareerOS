@@ -6,30 +6,25 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // ===================== CORS =====================
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
-  .split(',')
-  .map(o => o.trim())
-  .filter(Boolean);
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:3001')
+  .split(',').map(o => o.trim());
 
 app.use(cors({
   origin: (origin, cb) => {
-    // Allow no-origin (curl, Postman, mobile apps, same-origin)
-    // and any origin if ALLOWED_ORIGINS is not configured.
-    // If configured, only allow whitelisted origins.
-    if (!origin || ALLOWED_ORIGINS.length === 0 || ALLOWED_ORIGINS.includes(origin)) {
-      return cb(null, true);
-    }
+    // Allow requests with no origin (curl, Postman, same-origin) in dev
+    if (!origin || ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
     cb(new Error(`Origin ${origin} not allowed by CORS`));
-  },
-  credentials: true
+  }
 }));
 
 app.use(express.json());
 
 // ===================== API SECRET GUARD =====================
 // Rejects any request that doesn't include the shared secret header.
+// Frontend sets this via the VITE_API_SECRET / API_SECRET env var.
 function requireSecret(req, res, next) {
   const secret = process.env.API_SECRET;
+  if (!secret) return next(); // secret not configured → skip check (dev convenience)
   const provided = req.headers['x-api-secret'];
   if (provided !== secret) {
     return res.status(401).json({ error: 'Unauthorised' });
@@ -84,20 +79,9 @@ app.post('/api/chat', requireSecret, async (req, res) => {
   }
 });
 
-// ===================== ERROR HANDLER =====================
-// Catches CORS rejections and any other thrown errors,
-// returning clean JSON instead of Express' default HTML.
-app.use((err, req, res, next) => {
-  console.error('Express error:', err.message);
-  res.status(err.status || 500).json({
-    error: err.message || 'Internal server error'
-  });
-});
-
 // ===================== START =====================
 app.listen(PORT, () => {
   console.log(`CareerOS backend running on port ${PORT}`);
   console.log(`API secret: ${process.env.API_SECRET ? 'configured ✓' : 'NOT SET — add API_SECRET to .env'}`);
   console.log(`OpenAI key: ${process.env.OPENAI_API_KEY ? 'configured ✓' : 'NOT SET — add OPENAI_API_KEY to .env'}`);
-  console.log(`CORS origins: ${ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS.join(', ') : 'ALL (no whitelist set)'}`);
 });
