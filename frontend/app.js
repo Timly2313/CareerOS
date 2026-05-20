@@ -9,7 +9,10 @@ const BACKEND_URL = (typeof __BACKEND_URL__ !== 'undefined')
   : (window.CAREEROS_BACKEND_URL        // or set window.CAREEROS_BACKEND_URL in a <script> tag
       || 'http://localhost:3000');       // fallback for local dev
 
-
+// Shared secret — must match API_SECRET in backend .env.
+// For Vite projects: set VITE_API_SECRET in .env and reference import.meta.env.VITE_API_SECRET.
+// For plain HTML: set window.CAREEROS_API_SECRET in a <script> tag (still client-visible,
+// but prevents casual scraping of your proxy endpoint).
 const API_SECRET = (typeof __API_SECRET__ !== 'undefined')
   ? __API_SECRET__
   : (window.CAREEROS_API_SECRET || '');
@@ -499,30 +502,110 @@ async function generateSummary() {
   const counts = { saved: 0, applied: 0, interviewing: 0, offer: 0, rejected: 0 };
   applications.forEach(a => { if (counts[a.status] !== undefined) counts[a.status]++; });
 
-  const prompt = `Analyse this job search data and give a concise, helpful summary with actionable advice.
+  const prompt = `Analyse this job search data and return a structured career summary.
 
 Job Applications:
 - Total: ${applications.length}
 - Saved: ${counts.saved}, Applied: ${counts.applied}, Interviewing: ${counts.interviewing}, Offers: ${counts.offer}, Rejected: ${counts.rejected}
 - Companies: ${applications.map(a => a.company).join(', ')}
 
-Provide:
-1. Overall assessment (2–3 sentences)
-2. What's going well
-3. What to improve next
-4. One specific actionable tip
+Return your analysis using EXACTLY this markdown format:
 
-Keep it practical, encouraging, and concise (150–200 words).`;
+## 📊 Overall Assessment
+2–3 sentences summarising the current state.
+
+## ✅ What's Going Well
+- First positive observation
+- Second positive observation
+
+## 🎯 Areas to Improve
+- First improvement area
+- Second improvement area (if relevant)
+
+## 💡 Actionable Tip
+One specific, concrete action the user can take today.
+
+Rules:
+- Use the exact section headers shown above (with emojis).
+- Keep the Overall Assessment to 2–3 sentences.
+- Use bullet points (- ) for the Well and Improve sections.
+- The Actionable Tip must be a single paragraph, specific and actionable.
+- Tone: practical, encouraging, honest.`;
 
   try {
-    const text = await callClaude(prompt, 'You are a career coach AI. Give honest, practical advice.');
-    container.innerHTML = `<div class="ai-result visible" style="display:block;margin:0">
-      <div class="ai-result-header"><i class="ph ph-sparkle"></i> AI CAREER ANALYSIS</div>
-      <div class="ai-result-text" style="white-space:pre-line">${escapeHtml(text)}</div>
-    </div>`;
+    const text = await callClaude(prompt, 'You are a career coach AI. Give honest, practical advice in structured markdown format.');
+    container.innerHTML = renderStructuredSummary(text);
   } catch(e) {
     container.innerHTML = `<p style="color:var(--red);font-size:13px">Could not generate summary: ${escapeHtml(e.message)}</p>`;
   }
+}
+
+function renderStructuredSummary(markdown) {
+  if (!markdown) return '';
+
+  // Parse markdown ## sections
+  const sections = [];
+  const regex = /##\s+(.+)\n([\s\S]*?)(?=\n##\s+|$)/g;
+  let match;
+
+  while ((match = regex.exec(markdown)) !== null) {
+    sections.push({ header: match[1].trim(), body: match[2].trim() });
+  }
+
+  // Fallback to plain text if parsing fails
+  if (sections.length === 0) {
+    return `<div class="ai-result visible" style="display:block;margin:0">
+      <div class="ai-result-header"><i class="ph ph-sparkle"></i> AI CAREER ANALYSIS</div>
+      <div class="ai-result-text" style="white-space:pre-line">${escapeHtml(markdown)}</div>
+    </div>`;
+  }
+
+  const sectionConfig = {
+    '📊 Overall Assessment': { icon: 'ph-chart-bar', color: '#5b9bd5', bg: 'rgba(91,155,213,0.08)' },
+    '✅ What\'s Going Well': { icon: 'ph-trend-up', color: '#4ecdc4', bg: 'rgba(78,205,196,0.10)' },
+    '🎯 Areas to Improve': { icon: 'ph-target', color: '#f7c948', bg: 'rgba(247,201,72,0.10)' },
+    '💡 Actionable Tip': { icon: 'ph-lightning', color: '#f4a261', bg: 'rgba(244,162,97,0.10)' }
+  };
+
+  let html = `<div class="summary-output">`;
+
+  sections.forEach(sec => {
+    const key = Object.keys(sectionConfig).find(k =>
+      sec.header.toLowerCase().replace(/[^a-z]/g, '').includes(k.toLowerCase().replace(/[^a-z]/g, '').slice(1))
+    );
+    const config = sectionConfig[key] || { icon: 'ph-sparkle', color: 'var(--accent)', bg: 'rgba(91,155,213,0.08)' };
+
+    // Convert bullet points to styled list, paragraphs otherwise
+    const lines = sec.body.split('\n').map(l => l.trim()).filter(Boolean);
+    let bodyHtml = '';
+    let inList = false;
+
+    lines.forEach(line => {
+      if (line.startsWith('- ')) {
+        if (!inList) { bodyHtml += '<ul class="summary-list">'; inList = true; }
+        bodyHtml += `<li>${escapeHtml(line.slice(2))}</li>`;
+      } else {
+        if (inList) { bodyHtml += '</ul>'; inList = false; }
+        bodyHtml += `<p>${escapeHtml(line)}</p>`;
+      }
+    });
+    if (inList) bodyHtml += '</ul>';
+
+    html += `
+      <div class="summary-section" style="--section-color:${config.color};--section-bg:${config.bg}">
+        <div class="summary-section-header">
+          <div class="summary-section-icon" style="background:${config.bg};color:${config.color}">
+            <i class="ph ${config.icon}"></i>
+          </div>
+          <h3 style="color:${config.color}">${escapeHtml(sec.header)}</h3>
+        </div>
+        <div class="summary-section-body">${bodyHtml}</div>
+      </div>
+    `;
+  });
+
+  html += `</div>`;
+  return html;
 }
 
 // ===================== EMAIL ANALYSIS =====================
@@ -797,7 +880,8 @@ Return EXACTLY a JSON array of 8 interview questions. No preamble, no markdown f
   {
     "question": "The interview question text",
     "type": "technical",
-    "hint": "2–3 sentence guidance on how to answer this well, what to include, and what the interviewer is looking for"
+    "hint": "2–3 sentence guidance on how to answer this well, what to include, and what the interviewer is looking for",
+    "sampleAnswer": "A concise, natural-sounding example answer an interviewee could actually say. 2–4 sentences, conversational but professional."
   }
 ]
 
@@ -853,15 +937,34 @@ function renderInterviewQuestions(questions) {
     const color = typeColors[q.type] || '#5b9bd5';
     return `
       <div class="iq-card" onclick="flipCard(this)" data-index="${i}">
-        <div class="iq-type">
-          <span class="iq-type-dot" style="background:${color}"></span>
-          ${(q.type || 'general').toUpperCase()}
+        <!-- FRONT -->
+        <div class="iq-front">
+          <div class="iq-type">
+            <span class="iq-type-dot" style="background:${color}"></span>
+            ${(q.type || 'general').toUpperCase()}
+          </div>
+          <div class="iq-question">${escapeHtml(q.question)}</div>
+          <div class="iq-footer">
+            <span class="iq-flip-hint">Click to reveal answer</span>
+            <span class="iq-category-tag" style="background:${color}18;color:${color}">${q.type || 'general'}</span>
+          </div>
         </div>
-        <div class="iq-question">${escapeHtml(q.question)}</div>
-        <div class="iq-hint">${escapeHtml(q.hint || '')}</div>
-        <div class="iq-footer">
-          <span class="iq-flip-hint">Click to reveal tips</span>
-          <span class="iq-category-tag" style="background:${color}18;color:${color}">${q.type || 'general'}</span>
+        <!-- BACK (hidden until flipped) -->
+        <div class="iq-back">
+          <div class="iq-back-header" style="color:${color}">
+            <i class="ph ph-lightbulb"></i> Answer Guidance
+          </div>
+          <div class="iq-hint">${escapeHtml(q.hint || '')}</div>
+          <div class="iq-sample-answer">
+            <div class="iq-sample-label" style="color:${color}">
+              <i class="ph ph-chat-circle-text"></i> Sample Answer
+            </div>
+            <div class="iq-sample-text">${escapeHtml(q.sampleAnswer || 'No sample answer provided.')}</div>
+          </div>
+          <div class="iq-footer" style="margin-top:14px">
+            <span class="iq-flip-hint">Click to hide</span>
+            <span class="iq-category-tag" style="background:${color}18;color:${color}">${q.type || 'general'}</span>
+          </div>
         </div>
       </div>`;
   }).join('');
