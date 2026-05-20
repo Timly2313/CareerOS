@@ -2,12 +2,10 @@
 const SUPABASE_URL = 'https://tjdzkhuekfvnxzaupjsp.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqZHpraHVla2Z2bnh6YXVwanNwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyMDA3ODUsImV4cCI6MjA5NDc3Njc4NX0.xUk3M-Tt0CdMOMYsy1Vc7qsupl5mVK-uZVHc6SQmFLM';
 
-// Backend proxy URL — set this to your Railway/Render URL in production.
-// In dev, run the Express server locally on port 3000.
 const BACKEND_URL = (typeof __BACKEND_URL__ !== 'undefined')
-  ? __BACKEND_URL__                     // injected by Vite/build tool at build time
-  : (window.CAREEROS_BACKEND_URL        // or set window.CAREEROS_BACKEND_URL in a <script> tag
-      || 'http://localhost:3000');       // fallback for local dev
+  ? __BACKEND_URL__                 
+  : (window.CAREEROS_BACKEND_URL       
+      || 'http://localhost:3000');       
 
 
 const API_SECRET = (typeof __API_SECRET__ !== 'undefined')
@@ -15,7 +13,7 @@ const API_SECRET = (typeof __API_SECRET__ !== 'undefined')
   : (window.CAREEROS_API_SECRET || '');
 // ==================================================
 
-const hasSupabase = SUPABASE_URL && !SUPABASE_URL.includes('YOUR_PROJECT');
+const hasSupabase = SUPABASE_URL && !SUPABASE_URL.includes('https://tjdzkhuekfvnxzaupjsp.supabase.co');
 
 let supabaseClient = null;
 if (hasSupabase && typeof supabase !== 'undefined') {
