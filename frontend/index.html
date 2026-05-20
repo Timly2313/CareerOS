@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareerOS — Sign In</title>
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon"><i class="ph ph-briefcase"></i></div>
+      CareerOS
+    </div>
+    <p style="text-align:center;font-size:13px;color:var(--text3);margin-top:-24px;margin-bottom:28px;font-family:var(--mono)">Your intelligent job search command centre</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login" onclick="setAuthTab('login')">Sign In</button>
+      <button class="auth-tab" data-tab="register" onclick="setAuthTab('register')">Create Account</button>
+    </div>
+
+    <!-- Login Form -->
+    <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group full">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" id="loginEmail" placeholder="you@example.com" autocomplete="email">
+        <span class="error-msg" id="loginEmail-error"><i class="ph ph-warning-circle"></i> <span></span></span>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
+        <span class="error-msg" id="loginPassword-error"><i class="ph ph-warning-circle"></i> <span></span></span>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+        <i class="ph ph-sign-in"></i> Sign In
+      </button>
+    </form>
+
+    <!-- Register Form -->
+    <form class="auth-form hidden" id="registerForm" onsubmit="handleRegister(event)">
+      <div class="form-group full">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" id="regEmail" placeholder="you@example.com" autocomplete="email">
+        <span class="error-msg" id="regEmail-error"><i class="ph ph-warning-circle"></i> <span></span></span>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="regPassword" placeholder="Min 6 characters" autocomplete="new-password">
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <span class="error-msg" id="regPassword-error"><i class="ph ph-warning-circle"></i> <span></span></span>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Confirm Password</label>
+        <input type="password" class="form-input" id="regPassword2" placeholder="••••••••" autocomplete="new-password">
+        <span class="error-msg" id="regPassword2-error"><i class="ph ph-warning-circle"></i> <span></span></span>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="regBtn">
+        <i class="ph ph-user-plus"></i> Create Account
+      </button>
+    </form>
+
+    <div class="auth-divider">or</div>
+
+    <button class="btn btn-ghost btn-block" onclick="window.location.href='dashboard.html'">
+      <i class="ph ph-desktop"></i> Continue without account (Local Mode)
+    </button>
+
+    <div class="auth-footer" id="authFooter">
+      Don't have an account? <a onclick="setAuthTab('register')">Create one</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <span id="toast-icon"><i class="ph ph-check-circle"></i></span>
+  <span id="toast-msg">Saved!</span>
+</div>
+
+<script src="auth.js"></script>
+</body>
+</html>

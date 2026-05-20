@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareerOS — Dashboard</title>
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<base target="_blank">
+</head>
+<body>
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-panel-header">
+    <div class="notif-panel-title"><i class="ph ph-bell"></i> Notifications <span id="notifCount">0</span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>
+      <div class="notif-panel-close" onclick="closeNotifPanel()"><i class="ph ph-x"></i></div>
+    </div>
+  </div>
+  <div class="notif-panel-body" id="notifList">
+    <div class="notif-empty"><i class="ph ph-bell-slash" style="font-size:32px;margin-bottom:8px;display:block;opacity:0.4"></i>No notifications yet</div>
+  </div>
+</div>
+
+<!-- MOBILE HEADER -->
+<div class="mobile-header" id="mobileHeader">
+  <button class="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Open menu">
+    <i class="ph ph-list"></i>
+  </button>
+  <div class="mobile-logo">
+    <div class="logo-icon"><i class="ph ph-briefcase"></i></div>
+    CareerOS
+  </div>
+  <button class="mobile-notif-btn" onclick="toggleNotifPanel()" aria-label="Notifications">
+    <i class="ph ph-bell"></i>
+    <span class="notif-badge" id="mobileNotifBadge" style="display:none">0</span>
+  </button>
+</div>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+<div class="app" id="mainApp">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon"><i class="ph ph-briefcase"></i></div>
+      CareerOS
+    </div>
+    <div class="logo-sub">Job Search Command Centre</div>
+  </div>
+
+  <div class="user-pill" id="userPill">
+    <i class="ph ph-user"></i>
+    <span id="userEmail" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Loading…</span>
+  </div>
+
+  <div class="nav-label">Workspace</div>
+
+  <a class="nav-item active" id="nav-applications" onclick="showPage('applications', this)" href="#applications">
+    <span class="nav-icon"><i class="ph ph-briefcase"></i></span> Applications
+  </a>
+  <a class="nav-item" id="nav-interviews" onclick="showPage('interviews', this)" href="#interviews">
+    <span class="nav-icon"><i class="ph ph-video-camera"></i></span> Interviews
+    <span class="notif-badge" id="interviewBadge" style="display:none">0</span>
+  </a>
+  <a class="nav-item" id="nav-assistant" onclick="showPage('assistant', this)" href="#assistant">
+    <span class="nav-icon"><i class="ph ph-robot"></i></span> Job Assistant
+    <span style="font-size:9px;background:var(--accent);color:#fff;padding:2px 6px;border-radius:99px;margin-left:auto;font-family:var(--mono);font-weight:600">NEW</span>
+  </a>
+  <a class="nav-item" id="nav-summary" onclick="showPage('summary', this)" href="#summary">
+    <span class="nav-icon"><i class="ph ph-chart-pie-slice"></i></span> Summary
+  </a>
+  <a class="nav-item" id="nav-emails" onclick="showPage('emails', this)" href="#emails">
+    <span class="nav-icon"><i class="ph ph-envelope"></i></span> Email Checker
+  </a>
+
+  <div class="sidebar-bottom">
+    <div style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:10px" onclick="toggleNotifPanel()">
+      <div class="ai-badge" style="flex:1;cursor:pointer;margin-bottom:0">
+        <i class="ph ph-bell" style="font-size:16px"></i>
+        <span>Notifications</span>
+        <span class="notif-badge" id="notifBadge" style="display:none">0</span>
+      </div>
+    </div>
+    <div class="ai-badge">
+      <div class="ai-dot"></div>
+      <span>Claude AI powered</span>
+    </div>
+    <div style="padding:12px 0 0">
+      <button class="btn btn-ghost btn-sm btn-block" onclick="handleLogout()">
+        <i class="ph ph-sign-out"></i> Sign Out
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- ===== APPLICATIONS PAGE ===== -->
+  <div class="page active" id="page-applications">
+    <div class="header">
+      <div class="header-left">
+        <h1>Your Applications</h1>
+        <p id="app-subtitle">Loading…</p>
+      </div>
+      <button class="btn btn-primary" onclick="openAddModal()">
+        <i class="ph ph-plus"></i> Add Application
+      </button>
+    </div>
+    <div class="stats">
+      <div class="stat-card total"><div class="stat-label">Total</div><div class="stat-value" id="stat-total">0</div><div class="stat-sub">applications</div></div>
+      <div class="stat-card applied"><div class="stat-label">Applied</div><div class="stat-value" id="stat-applied">0</div><div class="stat-sub">awaiting</div></div>
+      <div class="stat-card interview"><div class="stat-label">Interview</div><div class="stat-value" id="stat-interview">0</div><div class="stat-sub">in progress</div></div>
+      <div class="stat-card offer"><div class="stat-label">Offers</div><div class="stat-value" id="stat-offer">0</div><div class="stat-sub">received</div></div>
+      <div class="stat-card rejected"><div class="stat-label">Rejected</div><div class="stat-value" id="stat-rejected">0</div><div class="stat-sub">closed</div></div>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon"><i class="ph ph-magnifying-glass"></i></span>
+        <input type="text" id="searchInput" placeholder="Search company, role..." oninput="renderTable()">
+      </div>
+      <div class="filter-group">
+        <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+        <button class="filter-btn" onclick="setFilter('saved', this)">Saved</button>
+        <button class="filter-btn" onclick="setFilter('applied', this)">Applied</button>
+        <button class="filter-btn" onclick="setFilter('interviewing', this)">Interviewing</button>
+        <button class="filter-btn" onclick="setFilter('offer', this)">Offer</button>
+        <button class="filter-btn" onclick="setFilter('rejected', this)">Rejected</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th><th>Role</th><th>Status</th><th>Salary</th><th>Applied</th><th>Notes</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="appTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== INTERVIEWS PAGE ===== -->
+  <div class="page" id="page-interviews">
+    <div class="header">
+      <div class="header-left">
+        <h1>Upcoming Interviews</h1>
+        <p>Track and prepare for your scheduled interviews</p>
+      </div>
+    </div>
+    <div class="summary-grid" style="margin-bottom:24px">
+      <div class="summary-card">
+        <div class="summary-card-title">Reminder Settings</div>
+        <div class="reminder-row">
+          <span class="reminder-row-label"><i class="ph ph-calendar-check" style="margin-right:6px"></i> Interview day reminder</span>
+          <div class="toggle on" id="toggle-interviewDay" onclick="toggleReminder('interviewDay')"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="reminder-row">
+          <span class="reminder-row-label"><i class="ph ph-clock" style="margin-right:6px"></i> 1-hour before reminder</span>
+          <div class="toggle on" id="toggle-interview1Hour" onclick="toggleReminder('interview1Hour')"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="reminder-row">
+          <span class="reminder-row-label"><i class="ph ph-envelope" style="margin-right:6px"></i> Follow-up reminders (7 &amp; 14 days)</span>
+          <div class="toggle on" id="toggle-followUp" onclick="toggleReminder('followUp')"><div class="toggle-knob"></div></div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-card-title">Quick Tips</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.9">
+          <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px"><i class="ph ph-check-circle" style="color:var(--green);margin-top:2px;flex-shrink:0"></i><span>Research the company thoroughly before the interview</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px"><i class="ph ph-check-circle" style="color:var(--green);margin-top:2px;flex-shrink:0"></i><span>Prepare 3–5 questions to ask the interviewer</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px"><i class="ph ph-check-circle" style="color:var(--green);margin-top:2px;flex-shrink:0"></i><span>Test your audio/video setup 15 minutes before</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start"><i class="ph ph-check-circle" style="color:var(--green);margin-top:2px;flex-shrink:0"></i><span>Send a thank-you email within 24 hours</span></div>
+        </div>
+      </div>
+    </div>
+    <div id="interviews-list"></div>
+  </div>
+
+  <!-- ===== JOB APPLICATION ASSISTANT PAGE ===== -->
+  <div class="page" id="page-assistant">
+    <div class="header">
+      <div class="header-left">
+        <h1>Job Application Assistant</h1>
+        <p>AI-powered cover letters, CV tips &amp; interview prep</p>
+      </div>
+    </div>
+
+    <div class="assistant-layout">
+      <!-- LEFT: Input Panel -->
+      <div class="assistant-input-panel">
+        <div style="padding:20px 24px;border-bottom:1.5px solid var(--border);background:var(--surface2)">
+          <div style="font-weight:600;font-size:15px;margin-bottom:2px;display:flex;align-items:center;gap:8px"><i class="ph ph-pencil-simple" style="color:var(--accent)"></i> Job Details</div>
+          <div style="font-size:12px;color:var(--text3)">Fill in the details below to generate AI-powered materials</div>
+        </div>
+        <div style="padding:24px;display:flex;flex-direction:column;gap:18px">
+          <div class="form-group">
+            <label class="form-label">Job Title *</label>
+            <input type="text" class="form-input" id="asst-title" placeholder="e.g. Senior React Developer">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Company Name</label>
+            <input type="text" class="form-input" id="asst-company" placeholder="e.g. Stripe, Notion, etc.">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Your Name</label>
+            <input type="text" class="form-input" id="asst-name" placeholder="e.g. Alex Johnson">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Job Requirements / Description *</label>
+            <textarea class="form-textarea" id="asst-requirements" rows="8" placeholder="Paste the job description or list key requirements here...&#10;&#10;e.g.&#10;- 5+ years React experience&#10;- TypeScript proficiency&#10;- Node.js backend experience&#10;- Strong communication skills&#10;- Experience with REST APIs"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Your Experience / Background (optional)</label>
+            <textarea class="form-textarea" id="asst-experience" rows="4" placeholder="Brief summary of your background, skills, and achievements..."></textarea>
+          </div>
+        </div>
+        <div class="generate-btn-wrap">
+          <button class="btn btn-primary" onclick="generateAll()" id="generateBtn" style="flex:1">
+            <i class="ph ph-sparkle"></i> Generate All Materials
+          </button>
+          <button class="btn btn-ghost" onclick="clearAssistant()">
+            <i class="ph ph-arrow-counter-clockwise"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Output Panel -->
+      <div class="assistant-output-section">
+        <div class="output-tab-bar">
+          <button class="output-tab active" id="otab-cover" onclick="switchOutputTab('cover', this)"><i class="ph ph-file-text"></i> Cover Letter</button>
+          <button class="output-tab" id="otab-cv" onclick="switchOutputTab('cv', this)"><i class="ph ph-list-checks"></i> CV Tips</button>
+          <button class="output-tab" id="otab-questions" onclick="switchOutputTab('questions', this)"><i class="ph ph-chat-circle-dots"></i> Interview Qs</button>
+        </div>
+
+        <!-- Cover Letter Output -->
+        <div class="output-body" id="output-cover">
+          <div id="cover-placeholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:240px;color:var(--text3)">
+            <i class="ph ph-file-text" style="font-size:44px;opacity:0.35;margin-bottom:12px"></i>
+            <p style="font-size:14px;font-weight:500">Your cover letter will appear here</p>
+            <p style="font-size:12px;margin-top:4px">Fill in the job details and click Generate</p>
+          </div>
+          <div id="cover-loading" style="display:none;padding:20px 0">
+            <div class="generating-indicator"><span class="spinner"></span> Writing your cover letter…</div>
+          </div>
+          <div id="cover-content" style="display:none">
+            <div class="cover-letter-output" id="cover-letter-text"></div>
+            <div class="copy-btn-wrap">
+              <button class="btn btn-ghost btn-sm" onclick="copyToClipboard('cover-letter-text')">
+                <i class="ph ph-copy"></i> Copy Letter
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CV Tips Output -->
+        <div class="output-body" id="output-cv" style="display:none">
+          <div id="cv-placeholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:240px;color:var(--text3)">
+            <i class="ph ph-list-checks" style="font-size:44px;opacity:0.35;margin-bottom:12px"></i>
+            <p style="font-size:14px;font-weight:500">CV optimisation tips will appear here</p>
+            <p style="font-size:12px;margin-top:4px">Tailored to the specific job requirements</p>
+          </div>
+          <div id="cv-loading" style="display:none;padding:20px 0">
+            <div class="generating-indicator"><span class="spinner"></span> Analysing job requirements…</div>
+          </div>
+          <div id="cv-content" style="display:none">
+            <div class="cv-tips-list" id="cv-tips-list"></div>
+          </div>
+        </div>
+
+        <!-- Interview Questions Output -->
+        <div class="output-body" id="output-questions" style="display:none">
+          <div id="iq-placeholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:240px;color:var(--text3)">
+            <i class="ph ph-chat-circle-dots" style="font-size:44px;opacity:0.35;margin-bottom:12px"></i>
+            <p style="font-size:14px;font-weight:500">Interview questions will appear here</p>
+            <p style="font-size:12px;margin-top:4px">Click a card to reveal the answer tips</p>
+          </div>
+          <div id="iq-loading" style="display:none;padding:20px 0">
+            <div class="generating-indicator"><span class="spinner"></span> Preparing interview questions…</div>
+          </div>
+          <div id="iq-content" style="display:none">
+            <p style="font-size:12px;color:var(--text3);margin-bottom:16px;font-family:var(--mono)">
+              <i class="ph ph-hand-tap"></i> Click any card to reveal answer tips
+            </p>
+            <div class="iq-grid" id="iq-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SUMMARY PAGE ===== -->
+  <div class="page" id="page-summary">
+    <div class="header">
+      <div class="header-left">
+        <h1>Job Search Summary</h1>
+        <p id="summary-subtitle">AI-powered overview of your progress</p>
+      </div>
+      <button class="btn btn-primary" onclick="generateSummary()">
+        <i class="ph ph-sparkle"></i> Refresh Summary
+      </button>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-card-title">Application Pipeline</div>
+        <div id="pipeline-bars"></div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-card-title">Recent Activity</div>
+        <div id="recent-timeline"></div>
+      </div>
+    </div>
+    <div class="ai-panel">
+      <div class="ai-panel-header">
+        <i class="ph ph-robot" style="font-size:18px;color:var(--accent)"></i>
+        <span class="ai-panel-title">AI Job Search Analysis</span>
+        <div class="ai-dot" style="margin-left:auto"></div>
+      </div>
+      <div class="ai-panel-body">
+        <div id="ai-summary-content">
+          <p style="color:var(--text3);font-size:13px">Click "Refresh Summary" to get a personalised AI analysis of your job search progress.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EMAIL CHECKER PAGE ===== -->
+  <div class="page" id="page-emails">
+    <div class="header">
+      <div class="header-left">
+        <h1>Email Checker</h1>
+        <p>Paste email content — AI will analyse recruiter responses</p>
+      </div>
+    </div>
+    <div class="ai-panel" style="margin-bottom:20px">
+      <div class="ai-panel-header">
+        <i class="ph ph-envelope-open" style="font-size:18px;color:var(--accent)"></i>
+        <span class="ai-panel-title">Paste Email Content</span>
+      </div>
+      <div class="ai-panel-body">
+        <div style="margin-bottom:14px">
+          <label class="form-label" style="display:block;margin-bottom:8px">Email Subject (optional)</label>
+          <input type="text" class="form-input" id="emailSubject" placeholder="Re: Software Engineer Application — Acme Corp">
+        </div>
+        <div style="margin-bottom:14px">
+          <label class="form-label" style="display:block;margin-bottom:8px">Email Content</label>
+          <textarea class="form-textarea" id="emailContent" rows="7" placeholder="Paste the full email body here…"></textarea>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="analyzeEmail()"><i class="ph ph-sparkle"></i> Analyse Email</button>
+          <button class="btn btn-ghost" onclick="clearEmail()">Clear</button>
+          <span id="email-loading" style="color:var(--text3);font-size:13px;display:none">
+            <span class="loading-dots"><span>·</span><span>·</span><span>·</span></span> Analysing…
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="ai-result" id="emailResult">
+      <div class="ai-result-header"><i class="ph ph-sparkle"></i> AI ANALYSIS</div>
+      <div class="ai-result-text" id="emailResultText"></div>
+      <div class="ai-tags" id="emailResultTags"></div>
+    </div>
+    <div class="section" style="margin-top:24px">
+      <div class="section-header"><div class="section-title">Analysis History</div></div>
+      <div id="emailHistory"><p style="color:var(--text3);font-size:13px">No emails analysed yet.</p></div>
+    </div>
+  </div>
+
+</main>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav">
+    <a class="mobile-nav-item active" data-page="applications" onclick="showPage('applications', document.getElementById('nav-applications')); closeMobileSidebar();">
+      <i class="ph ph-briefcase"></i>
+      <span>Apps</span>
+    </a>
+    <a class="mobile-nav-item" data-page="interviews" onclick="showPage('interviews', document.getElementById('nav-interviews')); closeMobileSidebar();">
+      <i class="ph ph-video-camera"></i>
+      <span>Interviews</span>
+    </a>
+    <a class="mobile-nav-item" data-page="assistant" onclick="showPage('assistant', document.getElementById('nav-assistant')); closeMobileSidebar();">
+      <i class="ph ph-robot"></i>
+      <span>Assistant</span>
+    </a>
+    <a class="mobile-nav-item" data-page="summary" onclick="showPage('summary', document.getElementById('nav-summary')); closeMobileSidebar();">
+      <i class="ph ph-chart-pie-slice"></i>
+      <span>Summary</span>
+    </a>
+    <a class="mobile-nav-item" data-page="emails" onclick="showPage('emails', document.getElementById('nav-emails')); closeMobileSidebar();">
+      <i class="ph ph-envelope"></i>
+      <span>Emails</span>
+    </a>
+  </nav>
+
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-bg" id="appModal" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Application</div>
+      <div class="modal-close" onclick="closeModal()"><i class="ph ph-x"></i></div>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Company *</label><input type="text" class="form-input" id="f-company" placeholder="Acme Corp"></div>
+        <div class="form-group"><label class="form-label">Role *</label><input type="text" class="form-input" id="f-role" placeholder="Senior Engineer"></div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="f-status">
+            <option value="saved">Saved</option>
+            <option value="applied" selected>Applied</option>
+            <option value="interviewing">Interviewing</option>
+            <option value="offer">Offer</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Date Applied</label><input type="date" class="form-input" id="f-date"></div>
+        <div class="form-group"><label class="form-label">Interview Date</label><input type="date" class="form-input" id="f-interview-date"></div>
+        <div class="form-group"><label class="form-label">Interview Time</label><input type="time" class="form-input" id="f-interview-time"></div>
+        <div class="form-group"><label class="form-label">Salary Range</label><input type="text" class="form-input" id="f-salary" placeholder="$80k – $100k"></div>
+        <div class="form-group"><label class="form-label">Location</label><input type="text" class="form-input" id="f-location" placeholder="Remote / Cape Town"></div>
+        <div class="form-group"><label class="form-label">Job URL</label><input type="url" class="form-input" id="f-url" placeholder="https://jobs.example.com/..."></div>
+        <div class="form-group"><label class="form-label">Contact</label><input type="text" class="form-input" id="f-contact" placeholder="recruiter@acme.com"></div>
+        <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="f-notes" placeholder="Interview prep notes, referral info, impressions…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveApplication()"><i class="ph ph-check"></i> Save Application</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <span id="toast-icon"><i class="ph ph-check-circle"></i></span>
+  <span id="toast-msg">Saved!</span>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>Lindashava@0506
