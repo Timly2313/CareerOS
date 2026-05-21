@@ -886,9 +886,7 @@ tbody tr:hover .action-cell { opacity: 1; }
     box-shadow: 8px 0 40px rgba(0,0,0,0.15);
     transition: none; /* GSAP handles animation */
   }
-  .sidebar.mobile-open {
-    /* transform handled by GSAP */
-  }
+  
 
   /* Main content adjustments */
   .main {
