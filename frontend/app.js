@@ -511,18 +511,18 @@ Job Applications:
 
 Return your analysis using EXACTLY this markdown format:
 
-## 📊 Overall Assessment
+## Overall Assessment
 2–3 sentences summarising the current state.
 
-## ✅ What's Going Well
+## What's Going Well
 - First positive observation
 - Second positive observation
 
-## 🎯 Areas to Improve
+## Areas to Improve
 - First improvement area
 - Second improvement area (if relevant)
 
-## 💡 Actionable Tip
+## Actionable Tip
 One specific, concrete action the user can take today.
 
 Rules:
@@ -561,10 +561,10 @@ function renderStructuredSummary(markdown) {
   }
 
   const sectionConfig = {
-    '📊 Overall Assessment': { icon: 'ph-chart-bar', color: '#5b9bd5', bg: 'rgba(91,155,213,0.08)' },
-    '✅ What\'s Going Well': { icon: 'ph-trend-up', color: '#4ecdc4', bg: 'rgba(78,205,196,0.10)' },
-    '🎯 Areas to Improve': { icon: 'ph-target', color: '#f7c948', bg: 'rgba(247,201,72,0.10)' },
-    '💡 Actionable Tip': { icon: 'ph-lightning', color: '#f4a261', bg: 'rgba(244,162,97,0.10)' }
+    ' Overall Assessment': { icon: 'ph-chart-bar', color: '#5b9bd5', bg: 'rgba(91,155,213,0.08)' },
+    ' What\'s Going Well': { icon: 'ph-trend-up', color: '#4ecdc4', bg: 'rgba(78,205,196,0.10)' },
+    ' Areas to Improve': { icon: 'ph-target', color: '#f7c948', bg: 'rgba(247,201,72,0.10)' },
+    ' Actionable Tip': { icon: 'ph-lightning', color: '#f4a261', bg: 'rgba(244,162,97,0.10)' }
   };
 
   let html = `<div class="summary-output">`;
